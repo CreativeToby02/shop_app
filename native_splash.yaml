@@ -1,0 +1,17 @@
+flutter_native_splash:
+  android: true
+  ios: true
+  web: false
+
+  color: "#003366"
+  color_dark: "#003366"
+  image: assets/images/launch.png
+
+  android_12:
+    image: assets/images/launch.png
+    icon_background_color: "#003366"
+    icon_background_color_dark: "#003366"
+
+  # 👇 Add bottom text here
+  branding: assets/images/branding.png
+  branding_dark: assets/images/branding_dark.png
