@@ -2,11 +2,19 @@
 const String arrowDownIcon = 'assets/svgs/arrow-down.svg';
 const String arrowLeftIcon = 'assets/svgs/arrow-left.svg';
 const String arrowNarrowRightIcon = 'assets/svgs/arrow-narrow-right.svg';
-const String shoppingBagIcon = 'assets/svgs/bag.svg';
+const String cardTickIcon = 'assets/svgs/card-tick.svg';
+const String cardTick2Icon = 'assets/svgs/card-tick2.svg';
+const String chartIcon = 'assets/svgs/chart.svg';
+const String directboxIcon = 'assets/svgs/directbox.svg';
+const String giftIcon = 'assets/svgs/gift.svg';
 const String locationIcon = 'assets/svgs/location.svg';
+const String messagesIcon = 'assets/svgs/messages.svg';
 const String notificationBingIcon = 'assets/svgs/notification-bing.svg';
+const String routingIcon = 'assets/svgs/routing.svg';
 const String searchIcon = 'assets/svgs/search.svg';
-
+const String shopIcon = 'assets/svgs/shop.svg';
+const String truckTickIcon = 'assets/svgs/truck-tick.svg';
+const String shoppingBagIcon = 'assets/svgs/bag.svg';
 // Image assets
 const String backgroundImage = 'assets/images/background.jpg';
 const String brand1Image = 'assets/images/brand1.png';

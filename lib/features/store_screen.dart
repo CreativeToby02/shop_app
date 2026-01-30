@@ -1,9 +1,15 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:store_app/features/checkout_screen.dart';
 import 'package:store_app/res/assets.dart';
 import 'package:store_app/res/colors.dart';
 import 'package:store_app/res/textstyle.dart';
+
+// Define a specific color for the new UI theme (Dark Teal)
+// Adjust this to match your exact AppColors definition if needed.
+const Color kDarkTeal = Color(0xFF005050);
 
 class StoreScreen extends StatelessWidget {
   const StoreScreen({super.key});
@@ -11,32 +17,34 @@ class StoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(
-        0xFFF9F9F9,
-      ), // Light grey background for list
+      backgroundColor: const Color(0xFFF9F9F9),
       body: CustomScrollView(
         slivers: [
-          // We use a SliverToBoxAdapter for the header to easily manage the
-          // Stack overlapping (Logo over Image) without complex Sliver delegates.
+          // 1. Header Section (Image, Logo, Store Info, Socials, Stats)
           SliverToBoxAdapter(child: _buildHeaderSection(context)),
 
-          // Tabs (Pinned or just scrolling, visually scrolling in design)
-          SliverToBoxAdapter(child: _buildTabsAndFilters()),
+          // 2. Category Filter Tabs (Best Seller, Burgers, etc.)
+          SliverToBoxAdapter(child: _buildCategoryFilters()),
 
-          // Product List
+          // 3. Product Grid
           SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-            sliver: SliverList(
+            sliver: SliverGrid(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 16.h,
+                crossAxisSpacing: 16.w,
+                childAspectRatio: 0.75, // Adjusts height of the card
+              ),
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
-                  return _buildProductItem();
+                  return _buildProductGridItem(index);
                 },
                 childCount: 4, // Mock count
               ),
             ),
           ),
 
-          // Bottom padding
           SliverToBoxAdapter(child: 40.verticalSpace),
         ],
       ),
@@ -44,26 +52,24 @@ class StoreScreen extends StatelessWidget {
   }
 
   Widget _buildHeaderSection(BuildContext context) {
-    // Total height of the header image area + overlap
     final double headerImageHeight = 220.h;
-    final double overlapValue = 40.h; // How much the white card goes up
+    final double overlapValue = 40.h;
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // 1. Background Image
+        // --- Background Image ---
         SizedBox(
           height: headerImageHeight,
           width: double.infinity,
           child: Image.asset(
-            "assets/images/roast_bg.png", // Replace with your image
+            "assets/images/roast_bg.png", // Ensure this asset exists
             fit: BoxFit.cover,
-            // Fallback color if image missing
             errorBuilder: (c, e, s) => Container(color: Colors.brown),
           ),
         ),
 
-        // 2. Custom App Bar Overlay (Back Button & Actions)
+        // --- Top Bar (Back, Search, Cart) ---
         Positioned(
           top: 50.h,
           left: 20.w,
@@ -76,7 +82,7 @@ class StoreScreen extends StatelessWidget {
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: AppColors.white,
+                  color: Colors.white.withOpacity(0.2), // Glass effect
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: IconButton(
@@ -84,28 +90,57 @@ class StoreScreen extends StatelessWidget {
                   icon: Icon(
                     Icons.arrow_back_ios_new,
                     size: 18.sp,
-                    color: AppColors.textColor,
+                    color: Colors.white,
                   ),
                   onPressed: () => Navigator.pop(context),
                 ),
               ),
-              // Actions
+              // Right Actions
               Row(
                 children: [
-                  SvgPicture.asset(
-                    searchIcon,
-                    color: AppColors.white,
-                    height: 24.h,
-                  ),
-                  16.horizontalSpace,
-                  Badge(
-                    label: const Text("2"),
-                    backgroundColor: AppColors.greenAlt,
-                    child: SvgPicture.asset(
-                      shoppingBagIcon,
-                      color: AppColors.white,
-                      height: 24.h,
+                  Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
+                    child: Icon(Icons.search, color: Colors.white, size: 20.sp),
+                  ),
+                  12.horizontalSpace,
+                  Stack(
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => const CheckoutScreen(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          width: 40.w,
+                          height: 40.w,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Icon(
+                            Icons.shopping_bag_outlined,
+                            color: Colors.white,
+                            size: 20.sp,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 8,
+                        top: 8,
+                        child: CircleAvatar(
+                          radius: 4.r,
+                          backgroundColor: AppColors.greenAlt,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -113,145 +148,144 @@ class StoreScreen extends StatelessWidget {
           ),
         ),
 
-        // 3. The White Curved Container
-        // We use marginTop to push it down, effectively overlapping the image visually
-        // by controlling the top margin relative to the image height.
+        // --- White Container ---
         Container(
           margin: EdgeInsets.only(top: headerImageHeight - overlapValue),
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(30.r)),
           ),
           child: Padding(
-            padding: EdgeInsets.only(
-              top: 50.h,
-              left: 20.w,
-              right: 20.w,
-              bottom: 20.h,
-            ),
+            padding: EdgeInsets.fromLTRB(20.w, 50.h, 20.w, 20.h),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center, // Centered Layout
               children: [
-                // Title and Meta
+                // Title
+                Text(
+                  "Sainsbury's, Stanway",
+                  style: AppTextStyle.bold.copyWith(fontSize: 20.sp),
+                  textAlign: TextAlign.center,
+                ),
+                8.verticalSpace,
+                // Address
+                Text(
+                  "Buckingham Palace, UK - (5.9 km)",
+                  style: AppTextStyle.regular.copyWith(
+                    color: Colors.grey,
+                    fontSize: 12.sp,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                8.verticalSpace,
+                // Rating
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.star, color: Colors.orange, size: 16.sp),
+                    4.horizontalSpace,
+                    Text(
+                      "4.5 (33+ Reviews)",
+                      style: AppTextStyle.semiBold.copyWith(
+                        color: kDarkTeal,
+                        fontSize: 12.sp,
+                      ),
+                    ),
+                  ],
+                ),
+
+                16.verticalSpace,
+
+                // Social Media Icons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildSocialIcon(Icons.facebook),
+                    12.horizontalSpace,
+                    _buildSocialIcon(Icons.tiktok), // Using placeholder icon
+                    12.horizontalSpace,
+                    _buildSocialIcon(Icons.camera_alt), // Instagram placeholder
+                    12.horizontalSpace,
+                    _buildSocialIcon(Icons.close), // X placeholder
+                    12.horizontalSpace,
+                    _buildSocialIcon(Icons.work), // LinkedIn placeholder
+                  ],
+                ),
+
+                24.verticalSpace,
+
+                // Stats & Follow Button
+                Row(
                   children: [
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      flex: 3,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            "Sainsbury's, Stanway",
-                            style: AppTextStyle.bold.copyWith(fontSize: 18.sp),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          6.verticalSpace,
-                          Row(
-                            children: [
-                              Text(
-                                "3.2 km",
-                                style: AppTextStyle.regular.copyWith(
-                                  color: Colors.grey,
-                                  fontSize: 12.sp,
-                                ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6.w),
-                                child: Text(
-                                  "•",
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                              ),
-                              Icon(
-                                Icons.star,
-                                color: AppColors.greenAlt,
-                                size: 14.sp,
-                              ),
-                              Text(
-                                " 4.5★ ",
-                                style: AppTextStyle.bold.copyWith(
-                                  fontSize: 12.sp,
-                                ),
-                              ),
-                              Text(
-                                "(33 reviews)",
-                                style: AppTextStyle.regular.copyWith(
-                                  color: Colors.grey,
-                                  fontSize: 12.sp,
-                                ),
-                              ),
-                            ],
-                          ),
+                          _buildStatItem("Followers", "47.6k+"),
+                          _verticalDivider(),
+                          _buildStatItem("Sold", "300+"),
+                          _verticalDivider(),
+                          _buildStatItem("Products", "1000+"),
                         ],
                       ),
                     ),
-                  ],
-                ),
-
-                20.verticalSpace,
-
-                // Stats Row & Follow Button
-                Row(
-                  children: [
-                    _buildStatItem("Followers", "47.6k+"),
-                    _verticalDivider(),
-                    _buildStatItem("Sold", "300+"),
-                    _verticalDivider(),
-                    _buildStatItem("Products", "1000+"),
-                    const Spacer(),
-
+                    20.horizontalSpace,
                     // Follow Button
-                    SizedBox(
-                      height: 36.h,
-                      child: OutlinedButton(
-                        onPressed: () {},
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.greenAlt),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20.r),
+                    Expanded(
+                      flex: 2,
+                      child: SizedBox(
+                        height: 38.h,
+                        child: OutlinedButton(
+                          onPressed: () {},
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: kDarkTeal),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20.r),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          "Follow",
-                          style: AppTextStyle.medium.copyWith(
-                            color: AppColors.greenAlt,
-                            fontSize: 12.sp,
+                          child: Text(
+                            "Follow",
+                            style: AppTextStyle.medium.copyWith(
+                              color: kDarkTeal,
+                              fontSize: 12.sp,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ],
                 ),
+                10.verticalSpace,
+                const Divider(color: AppColors.borderColor),
               ],
             ),
           ),
         ),
 
-        // 4. The Logo (Floating on top of the intersection)
+        // --- Logo Overlay ---
         Positioned(
-          top:
-              headerImageHeight -
-              overlapValue -
-              35.h, // Calculation to center overlap
-          left: 20.w,
-          child: Container(
-            padding: EdgeInsets.all(4.w), // White border effect
-            decoration: const BoxDecoration(
-              color: AppColors.white,
-              shape: BoxShape.circle,
-            ),
-            child: CircleAvatar(
-              radius: 35.r,
-              backgroundColor: const Color(0xFFFF7A00), // Sainsbury Orange
-              child: Center(
-                child: Text(
-                  "Sainsbury's",
-                  textAlign: TextAlign.center,
-                  style: AppTextStyle.bold.copyWith(
-                    color: Colors.white,
-                    fontSize: 10.sp,
+          top: headerImageHeight - overlapValue - 35.h,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: EdgeInsets.all(4.w),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: CircleAvatar(
+                radius: 35.r,
+                backgroundColor: const Color(0xFFFF7A00),
+                child: Center(
+                  child: Text(
+                    "Sainsbury's",
+                    textAlign: TextAlign.center,
+                    style: AppTextStyle.bold.copyWith(
+                      color: Colors.white,
+                      fontSize: 10.sp,
+                    ),
                   ),
                 ),
               ),
@@ -262,188 +296,190 @@ class StoreScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTabsAndFilters() {
+  Widget _buildSocialIcon(IconData icon) {
+    return CircleAvatar(
+      radius: 16.r,
+      backgroundColor: kDarkTeal,
+      child: Icon(icon, color: Colors.white, size: 16.sp),
+    );
+  }
+
+  Widget _buildCategoryFilters() {
     return Container(
-      color: AppColors.white,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      color: Colors.white,
+      padding: EdgeInsets.only(bottom: 10.h),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: 20.w),
+        child: Row(
+          children: [
+            _buildCategoryPill("Best Seller", isActive: true, hasIcon: true),
+            10.horizontalSpace,
+            _buildCategoryPill("Burgers", isActive: false),
+            10.horizontalSpace,
+            _buildCategoryPill("Pizza", isActive: false),
+            10.horizontalSpace,
+            _buildCategoryPill("Chicken Pie", isActive: false),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryPill(
+    String text, {
+    required bool isActive,
+    bool hasIcon = false,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      decoration: BoxDecoration(
+        color: isActive ? kDarkTeal : Colors.white,
+        border: Border.all(color: isActive ? kDarkTeal : AppColors.borderColor),
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Row(
         children: [
-          // Tabs (Products / Reviews)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
-            child: Row(
-              children: [
-                Column(
-                  children: [
-                    Text(
-                      "Products",
-                      style: AppTextStyle.bold.copyWith(
-                        color: AppColors.greenAlt,
-                        fontSize: 16.sp,
-                      ),
-                    ),
-                    4.verticalSpace,
-                    Container(
-                      height: 3.h,
-                      width: 40.w,
-                      color: AppColors.greenAlt,
-                    ),
-                  ],
-                ),
-                20.horizontalSpace,
-                Text(
-                  "Reviews",
-                  style: AppTextStyle.medium.copyWith(
-                    color: Colors.grey,
-                    fontSize: 16.sp,
-                  ),
-                ),
-              ],
+          Text(
+            text,
+            style: AppTextStyle.medium.copyWith(
+              color: isActive ? Colors.white : Colors.grey,
+              fontSize: 12.sp,
             ),
           ),
-          const Divider(height: 1, color: AppColors.borderColor),
-
-          16.verticalSpace,
-
-          // Filter Chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
-            child: Row(
-              children: [
-                _buildFilterIconBtn(),
-                10.horizontalSpace,
-                _buildChip("Best Seller", isActive: true),
-                10.horizontalSpace,
-                _buildChip("New Release", isActive: false),
-                10.horizontalSpace,
-                _buildDropdownChip("Price"),
-              ],
-            ),
-          ),
-          16.verticalSpace,
+          if (hasIcon) ...[
+            6.horizontalSpace,
+            Text("🔥", style: TextStyle(fontSize: 12.sp)),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildProductItem() {
+  Widget _buildProductGridItem(int index) {
     return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
-      padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16.r),
-        // Optional shadow if needed
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.grey.withOpacity(0.05),
+            spreadRadius: 2,
             blurRadius: 10,
-            offset: Offset(0, 4),
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Product Image
-          Stack(
-            children: [
-              Container(
-                width: 80.w,
-                height: 80.w,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Image.asset(foodImage, fit: BoxFit.cover), // Placeholder
-              ),
-              Positioned(
-                bottom: 4,
-                right: 4,
-                child: Container(
-                  width: 18.w,
-                  height: 18.w,
-                  decoration: const BoxDecoration(
-                    color: AppColors.greenAlt,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.add, color: Colors.white, size: 14.sp),
-                ), // That little green badge
-              ),
-            ],
-          ),
-          12.horizontalSpace,
-          // Details
+          // Image Area
           Expanded(
+            child: Stack(
+              children: [
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(16.r),
+                    ),
+                    image: DecorationImage(
+                      image: AssetImage(
+                        foodImage,
+                      ), // Use index to vary if needed
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                // Rating Pill
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 6.w,
+                      vertical: 2.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.star, color: Colors.orange, size: 12.sp),
+                        2.horizontalSpace,
+                        Text(
+                          "4.5",
+                          style: AppTextStyle.bold.copyWith(fontSize: 10.sp),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Details Area
+          Padding(
+            padding: EdgeInsets.all(12.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Sainsburry's Mixed Grapes 900g",
-                  style: AppTextStyle.semiBold.copyWith(fontSize: 14.sp),
-                  maxLines: 2,
-                ),
-                4.verticalSpace,
-                Text(
-                  "4.5★ • 100 (Sold)",
-                  style: AppTextStyle.regular.copyWith(
-                    color: Colors.grey,
-                    fontSize: 11.sp,
-                  ),
+                  index % 2 == 0 ? "Cheesburgers" : "Chicken Classic",
+                  style: AppTextStyle.bold.copyWith(fontSize: 14.sp),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 8.verticalSpace,
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      "£90",
-                      style: AppTextStyle.bold.copyWith(
-                        color: AppColors.greenAlt,
-                        fontSize: 16.sp,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "£19.67",
+                          style: AppTextStyle.bold.copyWith(
+                            color: const Color(
+                              0xFF009CA6,
+                            ), // Tealish blue from UI
+                            fontSize: 14.sp,
+                          ),
+                        ),
+                        Text(
+                          "£19.67",
+                          style: AppTextStyle.regular.copyWith(
+                            color: Colors.grey.shade400,
+                            fontSize: 10.sp,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
                     ),
-                    8.horizontalSpace,
-                    Text(
-                      "£100",
-                      style: AppTextStyle.regular.copyWith(
-                        color: Colors.grey.shade400,
-                        fontSize: 14.sp,
-                        decoration: TextDecoration.lineThrough,
-                        decorationColor: Colors.grey.shade400,
+                    // Add Button
+                    Container(
+                      width: 28.w,
+                      height: 28.w,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF009CA6), // Tealish blue
+                        shape: BoxShape.circle,
                       ),
+                      child: Icon(Icons.add, color: Colors.white, size: 18.sp),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          // Add Button & Free Shipping
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // We use a SizedBox to push the free shipping down or alignment
-              SizedBox(height: 30.h),
-              Text(
-                "Free Shipping",
-                style: AppTextStyle.regular.copyWith(
-                  fontSize: 10.sp,
-                  fontStyle: FontStyle.italic,
-                  color: Colors.grey,
-                ),
-              ),
-              8.verticalSpace,
-            ],
-          ),
         ],
       ),
     );
   }
 
-  // --- Helpers ---
-
   Widget _buildStatItem(String label, String value) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
@@ -452,6 +488,7 @@ class StoreScreen extends StatelessWidget {
             fontSize: 10.sp,
           ),
         ),
+        2.verticalSpace,
         Text(value, style: AppTextStyle.bold.copyWith(fontSize: 14.sp)),
       ],
     );
@@ -459,64 +496,9 @@ class StoreScreen extends StatelessWidget {
 
   Widget _verticalDivider() {
     return Container(
-      height: 24.h,
+      height: 20.h,
       width: 1,
-      color: AppColors.borderColor,
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
-    );
-  }
-
-  Widget _buildFilterIconBtn() {
-    return Container(
-      padding: EdgeInsets.all(8.w),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.borderColor),
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Icon(Icons.tune, size: 18.sp, color: AppColors.textColor),
-    );
-  }
-
-  Widget _buildChip(String text, {required bool isActive}) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: isActive ? Colors.white : Colors.transparent,
-        border: Border.all(
-          color: isActive ? AppColors.greenAlt : AppColors.borderColor,
-        ),
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Text(
-        text,
-        style: AppTextStyle.medium.copyWith(
-          color: isActive ? AppColors.greenAlt : Colors.grey,
-          fontSize: 12.sp,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdownChip(String text) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.borderColor),
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Row(
-        children: [
-          Text(
-            text,
-            style: AppTextStyle.medium.copyWith(
-              color: AppColors.textColor,
-              fontSize: 12.sp,
-            ),
-          ),
-          4.horizontalSpace,
-          Icon(Icons.keyboard_arrow_down, size: 16.sp, color: Colors.grey),
-        ],
-      ),
+      color: Colors.grey.withOpacity(0.3),
     );
   }
 }

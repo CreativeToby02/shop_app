@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:store_app/features/chat_screen.dart';
 import 'package:store_app/features/store_screen.dart';
 import 'package:store_app/res/assets.dart';
 import 'package:store_app/res/colors.dart';
@@ -11,19 +12,27 @@ class HomeScreen extends StatelessWidget {
 
   // --- Data Lists ---
 
-  final List<Map<String, dynamic>> recentPurchases = [
-    {
-      "name": "Sainsbury",
-      "date": "Pay in 3 - 04 May 2025",
-      "price": "\$200.00",
-      "image": brand1Image,
-    },
-    {
-      "name": "Amazon",
-      "date": "Pay in 3 - 04 May 2025",
-      "price": "\$100.00",
-      "image": brand7Image,
-    },
+  // Quick Menu Items
+  final List<Map<String, dynamic>> quickMenu = [
+    {"name": "Stores", "icon": shopIcon, "type": "svg"},
+    {"name": "Deals", "icon": giftIcon, "type": "svg"},
+    {"name": "Pay Later", "icon": cardTickIcon, "type": "svg"},
+    {"name": "Send", "icon": truckTickIcon, "type": "svg"},
+    {"name": "More", "icon": Icons.grid_view_rounded, "type": "icon"},
+  ];
+
+  // All Actions for Bottom Sheet
+  final List<Map<String, dynamic>> allActions = [
+    {"name": "Stores", "icon": shopIcon, "type": "svg"},
+    {"name": "Deals", "icon": giftIcon, "type": "svg"},
+    {"name": "Pay Later", "icon": cardTickIcon, "type": "svg"},
+    {"name": "Track", "icon": routingIcon, "type": "svg"},
+    {"name": "Chat", "icon": messagesIcon, "type": "svg"},
+    {"name": "Join\nCircle", "icon": chartIcon, "type": "svg"},
+    {"name": "Send", "icon": truckTickIcon, "type": "svg"},
+    {"name": "Post\nRequest", "icon": directboxIcon, "type": "svg"},
+    {"name": "Pay Bill\nin 9ja", "icon": cardTick2Icon, "type": "svg"},
+    {"name": "Send\nGift", "icon": giftIcon, "type": "svg"},
   ];
 
   final List<Map<String, dynamic>> storesList = [
@@ -70,7 +79,7 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            _buildAppBar(),
+            _buildAppBar(context),
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 20.w),
               sliver: SliverList(
@@ -78,9 +87,11 @@ class HomeScreen extends StatelessWidget {
                   20.verticalSpace,
                   _buildSearchBar(),
                   24.verticalSpace,
-                  _buildSectionHeader("Recent Purchases"),
-                  12.verticalSpace,
-                  _buildRecentPurchases(context),
+                  // --- REPLACED SECTION START ---
+                  _buildSectionHeader("Quick Menu"),
+                  16.verticalSpace,
+                  _buildQuickMenu(context),
+                  // --- REPLACED SECTION END ---
                   24.verticalSpace,
                   _buildSectionHeader("Stores near you"),
                   16.verticalSpace,
@@ -113,7 +124,7 @@ class HomeScreen extends StatelessWidget {
 
   // --- UI Components ---
 
-  Widget _buildAppBar() {
+  Widget _buildAppBar(context) {
     return SliverAppBar(
       floating: true,
       backgroundColor: AppColors.white,
@@ -149,8 +160,12 @@ class HomeScreen extends StatelessWidget {
       actions: [
         IconButton(icon: SvgPicture.asset(shoppingBagIcon), onPressed: () {}),
         IconButton(
-          icon: SvgPicture.asset(notificationBingIcon),
-          onPressed: () {},
+          icon: SvgPicture.asset(messagesIcon),
+          onPressed: () {
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (context) => const ChatScreen()));
+          },
         ),
         10.horizontalSpace,
       ],
@@ -187,74 +202,156 @@ class HomeScreen extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(title, style: AppTextStyle.semiBold.copyWith(fontSize: 18.sp)),
-        SvgPicture.asset(arrowNarrowRightIcon),
+        // Only show arrow if it's not the Quick Menu
+        if (title != "Quick Menu") SvgPicture.asset(arrowNarrowRightIcon),
       ],
     );
   }
 
-  // Updated to use ListView.separated for the list
-  Widget _buildRecentPurchases(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.borderColor),
-        borderRadius: BorderRadius.circular(16.r),
-      ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: recentPurchases.length,
-        separatorBuilder: (context, index) => const Divider(
-          height: 1,
-          color: AppColors.borderColor,
-          indent: 15,
-          endIndent: 15,
-        ),
-        itemBuilder: (context, index) {
-          final item = recentPurchases[index];
-          return GestureDetector(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const StoreScreen()),
-              );
-            },
-            child: _purchaseTile(
-              item['name'],
-              item['date'],
-              item['price'],
-              item['image'],
+  // --- NEW QUICK MENU & BOTTOM SHEET LOGIC ---
+
+  Widget _buildQuickMenu(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: quickMenu.map((item) {
+        return GestureDetector(
+          onTap: () {
+            if (item['name'] == "More") {
+              _showAllActionsSheet(context);
+            }
+          },
+          child: Column(
+            children: [
+              Container(
+                height: 50.w,
+                width: 50.w,
+                padding: EdgeInsets.all(12.w),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(
+                    color: AppColors.borderColor.withOpacity(0.5),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: item['type'] == 'svg'
+                    ? SvgPicture.asset(item['icon'])
+                    : Icon(item['icon'], color: Colors.grey[400], size: 24.sp),
+              ),
+              8.verticalSpace,
+              Text(
+                item['name'],
+                style: AppTextStyle.medium.copyWith(
+                  fontSize: 12.sp,
+                  color: AppColors.primaryGreen,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  void _showAllActionsSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          height: 500.h,
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24.r),
+              topRight: Radius.circular(24.r),
             ),
-          );
-        },
-      ),
+          ),
+          child: Column(
+            children: [
+              // Header
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      "All Actions",
+                      style: AppTextStyle.semiBold.copyWith(fontSize: 18.sp),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: AppColors.borderColor),
+              // Grid
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.all(20.w),
+                  child: GridView.builder(
+                    itemCount: allActions.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount:
+                          5, // Matches the 5 items per row in design
+                      mainAxisSpacing: 20.h,
+                      crossAxisSpacing: 10.w,
+                      childAspectRatio: 0.7,
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = allActions[index];
+                      return Column(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          Container(
+                            height: 48.w,
+                            width: 48.w,
+                            padding: EdgeInsets.all(10.w),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(12.r),
+                              border: Border.all(
+                                color: AppColors.borderColor.withOpacity(0.5),
+                              ),
+                            ),
+                            child: SvgPicture.asset(item['icon']),
+                          ),
+                          8.verticalSpace,
+                          Text(
+                            item['name'],
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: AppTextStyle.medium.copyWith(
+                              fontSize: 10.sp,
+                              color: AppColors.primaryGreen,
+                              height: 1.2,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
-  Widget _purchaseTile(String name, String date, String price, String imgPath) {
-    return ListTile(
-      leading: CircleAvatar(
-        radius: 18.r,
-        backgroundColor: Colors.transparent,
-        backgroundImage: AssetImage(imgPath),
-      ),
-      title: Text(name, style: AppTextStyle.medium.copyWith(fontSize: 14.sp)),
-      subtitle: Text(
-        date,
-        style: AppTextStyle.regular.copyWith(
-          fontSize: 12.sp,
-          color: Colors.grey,
-        ),
-      ),
-      trailing: Text(
-        price,
-        style: AppTextStyle.semiBold.copyWith(
-          fontSize: 14.sp,
-          color: AppColors.primaryGreen,
-        ),
-      ),
-    );
-  }
+  // --- EXISTING COMPONENTS (unchanged) ---
 
-  // Updated to pick from storesList
   Widget _buildStoresGrid() {
     return GridView.builder(
       shrinkWrap: true,
@@ -323,7 +420,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // Updated to pick from giftCards list
   Widget _buildGiftCardsList() {
     return SizedBox(
       height: 160.h,
@@ -366,7 +462,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // Updated to pick from popularProducts list
   Widget _buildProductGrid() {
     return SizedBox(
       height: 200.h,
@@ -416,7 +511,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // Updated to pick from electronicsList
   Widget _buildElectronicsGrid() {
     return GridView.builder(
       shrinkWrap: true,
@@ -457,20 +551,18 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // Updated to pick from followStoresList
   Widget _buildFollowStores(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionHeader("Follow Stores"),
         16.verticalSpace,
-        // Using SingleChildScrollView in case the list gets long, or just a Row if fixed
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: followStoresList.map((store) {
               return Padding(
-                padding: EdgeInsets.only(right: 20.w), // Space between items
+                padding: EdgeInsets.only(right: 20.w),
                 child: GestureDetector(
                   onTap: () {
                     Navigator.of(context).push(
@@ -496,32 +588,26 @@ class HomeScreen extends StatelessWidget {
   Widget _buildStoreFollowItem(String name, bool isFollowing, String imgPath) {
     return Column(
       children: [
-        // Store Avatar
         CircleAvatar(
           radius: 35.r,
           backgroundColor: AppColors.borderColor,
           backgroundImage: AssetImage(imgPath),
         ),
         12.verticalSpace,
-        // Follow/Following Button
         Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
           decoration: BoxDecoration(
-            color: isFollowing
-                ? const Color(0xFFE8F6F6) // Light teal for "Following"
-                : AppColors.white, // White for "Follow"
+            color: isFollowing ? const Color(0xFFE8F6F6) : AppColors.white,
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(
-              color: isFollowing
-                  ? Colors.transparent
-                  : AppColors.greenAlt, // Teal border
+              color: isFollowing ? Colors.transparent : AppColors.greenAlt,
             ),
           ),
           child: Text(
             isFollowing ? "Following" : "Follow",
             style: AppTextStyle.medium.copyWith(
               fontSize: 12.sp,
-              color: AppColors.greenAlt, // Primary teal text
+              color: AppColors.greenAlt,
             ),
           ),
         ),
